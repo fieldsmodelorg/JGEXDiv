@@ -1,13 +1,19 @@
-# A JGEX Dataset
+# JGEXDiv
 
-A curated collection of 137 Euclidean geometry problems with released JGEX formalizations and run-status annotations under pinned Newclid v3.0.1.
-
+JGEXDiv pairs Euclidean geometry problems with natural-language rewrites, JGEX formalizations, and run-status annotations for Newclid v3.0.1.
 
 ## Dataset
 
-**File:** `data/dataset.csv` — one row = one JGEX instance.
+[Position: Mathematical DSL Benchmarks Need Executable Interface Contracts](https://proceedings.mlr.press/v306/genevaux26a.html) (ICML 2026) reports results on v1. After publication, we extended JGEXDiv to 171 problems to cover all 70 admissible construction-pattern bins. Use v1 to reproduce the paper’s results and v2 for the full set of patterns.
 
-Each row pairs:
+| Release | CSV | Distinct problems | JGEX instances | Construction-pattern coverage |
+|---|---|---:|---:|---:|
+| v1 (paper) | [data/dataset](data/dataset) | 137 | 140 | 36/70 (51.4%) |
+| v2 (extended) | [data/Geometry_problems_final.csv](data/Geometry_problems_final.csv) | 171 | 173 | 70/70 (100%) |
+
+Each bin pairs the set of normalized construction types in a problem statement with its numerical-concept flag. A bin is covered when at least one instance represents it. The [coverage script](evaluation/compute_construction_coverage.py) defines the normalization and admissibility rules.
+
+Each row represents one JGEX instance. Each row pairs:
 
 1. the **original natural-language** problem statement (LaTeX),
 2. a **JGEX-oriented rewrite** (LaTeX) that makes construction steps explicit,
@@ -23,7 +29,7 @@ Each row pairs:
 | `statement_source` | Source citation (contest/year/problem number, or textbook/exercise reference). |
 | `NL-JGEX_problem_statement` | LaTeX rewrite aligned to JGEX construction order; makes implicit assumptions explicit. |
 | `JGEX_problem_statement` | Executable JGEX instance: constructions (`;`-separated), optional helper constructions after `\|`, goal(s) after `?`. |
-| `problem_runs_on_Newclid_3_0_1` | Execution flag under Newclid v3.0.1 (`yes`/`no`). |
+| `problem_runs_on_Newclid_3.01` | Execution flag under Newclid v3.0.1 (`yes`/`no`). |
 | `NL_reference_proof` | Reference proof identifier or link when available; otherwise `N/A`. |
 | `NL_reference_proof_source` | Source for the reference proof (URL or citation); otherwise `N/A`. |
 | `numerical_concept` | Whether the instance uses explicit numerical content (fixed angles/ratios/lengths) vs. purely qualitative relations. |
@@ -38,7 +44,8 @@ Each row pairs:
 ```python
 import pandas as pd
 
-df = pd.read_csv("data/dataset.csv")
+df = pd.read_csv("data/Geometry_problems_final.csv", encoding="latin-1")  # v2
+# For the paper dataset (v1), use pd.read_csv("data/dataset").
 print(df.columns.tolist())
 print(df.head(3)[["problem_id", "statement_source", "JGEX_problem_statement"]])
 ```
@@ -66,7 +73,7 @@ python evaluation/generate_predicate_matrix.py
 `pipeline/pipeline.py` implements the LLM-assisted formalization pipeline from Section 4 of the paper: given a natural-language geometry statement, it proposes a JGEX encoding and validates it by executing Newclid.
 
 ```bash
-python pipeline/pipeline.py --input data/dataset.csv --output results.csv
+python pipeline/pipeline.py --input data/dataset --output results.csv
 ```
 
 The predicate/constructor reference card injected into each prompt is in `pipeline/reference_card.py` and can be audited or updated independently.
